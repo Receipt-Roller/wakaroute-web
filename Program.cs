@@ -5,6 +5,7 @@ using wakaroute_web.Services.PastExams;
 using wakaroute_web.Services.Kanji;
 using wakaroute_web.Services.EnglishVocabulary;
 using wakaroute_web.Services.StudyCards;
+using wakaroute_web.Services.AppVersions;
 using Microsoft.AspNetCore.ResponseCompression;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,6 +32,8 @@ builder.Services.AddSingleton<IKanjiCatalog, JsonKanjiCatalog>();
 builder.Services.AddSingleton<IEnglishVocabularyCatalog, JsonEnglishVocabularyCatalog>();
 builder.Services.AddSingleton<IStudyCardCatalog, JsonStudyCardCatalog>();
 builder.Services.AddSingleton<ISchoolCatalog, JsonSchoolCatalog>();
+builder.Services.Configure<AppVersionOptions>(options =>
+    builder.Configuration.GetSection(AppVersionOptions.SectionName).Bind(options.Platforms));
 
 var app = builder.Build();
 
