@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.Options;
 
@@ -69,7 +70,8 @@ public sealed class Manabu2CatalogClient
         }
 
         var httpClient = CreateClient();
-        var course = await httpClient.GetFromJsonAsync<Manabu2CourseDetail>(
+        var course = await GetOrNullWhenNotFoundAsync<Manabu2CourseDetail>(
+            httpClient,
             $"api/v1/courses/{Uri.EscapeDataString(courseId)}",
             cancellationToken);
 
@@ -92,7 +94,8 @@ public sealed class Manabu2CatalogClient
         }
 
         var httpClient = CreateClient();
-        var test = await httpClient.GetFromJsonAsync<Manabu2TestDetail>(
+        var test = await GetOrNullWhenNotFoundAsync<Manabu2TestDetail>(
+            httpClient,
             $"api/v1/tests/{Uri.EscapeDataString(testId)}",
             cancellationToken);
 
@@ -115,7 +118,8 @@ public sealed class Manabu2CatalogClient
         }
 
         var httpClient = CreateClient();
-        var lesson = await httpClient.GetFromJsonAsync<Manabu2LessonDetail>(
+        var lesson = await GetOrNullWhenNotFoundAsync<Manabu2LessonDetail>(
+            httpClient,
             $"api/v1/lessons/{Uri.EscapeDataString(lessonId)}",
             cancellationToken);
 
@@ -139,6 +143,23 @@ public sealed class Manabu2CatalogClient
                 .OrderBy(material => material.OrderIndex)
                 .ToArray()
         };
+    }
+
+    // A deleted or mistyped id makes Manabu2 answer 404. Return null so the page answers 404
+    // too; any other failure still throws.
+    private static async Task<T?> GetOrNullWhenNotFoundAsync<T>(
+        HttpClient httpClient,
+        string requestUri,
+        CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return default;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken);
     }
 
     private HttpClient CreateClient()
